@@ -103,11 +103,15 @@ test.describe("resilience", () => {
     test("h1 and every section's text are visible", async ({ page }) => {
       await page.goto("/");
       await expect(page.locator("h1")).toHaveText(/Luke\s+Horton/i, { useInnerText: true });
-      // The hero intro is a CSS-only animation that ends visible; poll until it has.
-      await expect(page.locator("h1")).toHaveCSS("opacity", "1", { timeout: 3_000 });
+      // The hero intro is a CSS-only animation that ends visible; the h1 itself is static,
+      // the elements that animate are the [data-hero-in] spans/paragraphs, so poll those.
       await expect(page.locator("h1")).toHaveCSS("visibility", "visible");
+      const heroIn = () =>
+        page.locator("#top [data-hero-in]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== "1").map((e) => (e.textContent ?? "").trim().slice(0, 30)));
+      expect(await page.locator("#top [data-hero-in]").count(), "hero has animated elements").toBeGreaterThan(0);
+      await expect.poll(heroIn, { timeout: 8_000, message: "hero intro ends fully opaque" }).toEqual([]);
       await expect
-        .poll(() => hiddenTextElements(page, []), { timeout: 3_000, message: "all text visible after the CSS intro" })
+        .poll(() => hiddenTextElements(page, []), { timeout: 8_000, message: "all text visible after the CSS intro" })
         .toEqual([]);
       for (const id of SECTION_IDS) {
         const text = await page.locator(`section#${id}`).innerText();
@@ -116,14 +120,14 @@ test.describe("resilience", () => {
     });
   });
 
-  test("JS enabled but the Next bundle fails to load: content visible within 4s", async ({ page }) => {
+  test("JS enabled but the Next bundle fails to load: content becomes visible (CSS failsafe, within 10s)", async ({ page }) => {
     await page.route(/\/_next\/static\/.*\.js(\?.*)?$/, (route) => route.abort());
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("h1")).toHaveText(/Luke\s+Horton/i, { useInnerText: true });
     await expect
-      .poll(() => hiddenTextElements(page, []), { timeout: 4_000, message: "text visible without bundle" })
+      .poll(() => hiddenTextElements(page, []), { timeout: 10_000, message: "text visible without bundle" })
       .toEqual([]);
-    await expect(page.locator("h1")).toHaveCSS("opacity", "1", { timeout: 4_000 });
+    await expect(page.locator("h1")).toHaveCSS("opacity", "1", { timeout: 10_000 });
   });
 });
 

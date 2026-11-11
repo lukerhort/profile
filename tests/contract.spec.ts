@@ -1,8 +1,7 @@
 import { test, expect, waitForReady } from "./fixtures";
 
-// Contract with the `site-improvements` branch: these are EXPECTED to fail until
-// both branches are merged (hero CTAs, project cards, resume rename, TODO removal).
-test.describe("contract with site-improvements (expected-pending)", () => {
+// Regression tests for the hero CTAs, project cards, resume file and leftover TODOs.
+test.describe("content contract", () => {
   test("hero CTAs are linked and visible in the first viewport", async ({ page }) => {
     await page.goto("/");
     await waitForReady(page);

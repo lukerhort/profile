@@ -43,10 +43,43 @@ export async function scrollThrough(page: Page) {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 }
 
-/** Resolves once the page has hydrated and GSAP has registered its scroll triggers. */
+/**
+ * Resolves once the page has loaded, fonts are ready and, when motion is allowed,
+ * the motion code has finished setting up (`html.motion-ready`). Call it only on
+ * pages with JavaScript enabled.
+ */
 export async function waitForReady(page: Page) {
   await page.waitForLoadState("load");
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(
+    () =>
+      !window.matchMedia("(prefers-reduced-motion: no-preference)").matches ||
+      document.documentElement.classList.contains("motion-ready"),
+  );
+}
+
+/** Resolves once the page's `scrollY` has stopped changing (smooth scroll finished). */
+export async function waitForScrollIdle(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = -1;
+        let stable = 0;
+        const tick = () => {
+          stable = window.scrollY === last ? stable + 1 : 0;
+          last = window.scrollY;
+          stable >= 8 ? resolve() : requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+  );
+}
+
+/** Resolves once the hero intro has finished (every `[data-hero-in]` is fully opaque). */
+export async function waitForHeroIntro(page: Page) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll<HTMLElement>("#top [data-hero-in]")].every((el) => parseFloat(getComputedStyle(el).opacity) >= 0.99),
+  );
 }
 
 /**
