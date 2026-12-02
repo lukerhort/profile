@@ -326,15 +326,23 @@ test.describe("hero", () => {
     expect(h.buttons, "buttons opacity at 400ms").toBeGreaterThanOrEqual(0.9);
   });
 
-  // The site must expose `data-reticle` on the tracking reticle's outer element.
+  // The site must expose `data-reticle` on the moving reticle graphics (brackets and tick marks).
   async function heroCollisions(page: Page): Promise<string[]> {
     return page.evaluate(() => {
       const reticle = document.querySelector("#top [data-reticle]");
       if (!reticle) return ["no [data-reticle] element in the hero"];
+      // Rects of the text itself. A range over an element's contents also returns the
+      // full-width boxes of block children, so each text node is measured by itself.
       const textRects = (el: Element) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        return Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
+        const out: DOMRect[] = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!(n.textContent ?? "").trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          out.push(...Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0));
+        }
+        return out;
       };
       const targets: { name: string; rects: DOMRect[] | DOMRectReadOnly[] }[] = [
         { name: "eyebrow", rects: textRects(document.querySelector("#top .eyebrow[data-hero-in]")!) },

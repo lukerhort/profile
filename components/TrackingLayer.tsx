@@ -252,7 +252,9 @@ export function TrackReticle({ className = "" }: { className?: string }) {
        * shorter), then keep it inside the hero below the header.
        */
       const safePoint = (x: number, y: number) => {
-        const r = (64 * wrap.getBoundingClientRect().width) / 300 + 12; // bracket extent + margin
+        // Tick-mark extent (70 of 300 units) + a margin larger than the idle drift
+        // (14px) and the cursor parallax, which both move the reticle after this runs.
+        const r = (70 * wrap.getBoundingClientRect().width) / 300 + 28;
         const h = hero.getBoundingClientRect();
         const navH = (document.querySelector(".site-header") as HTMLElement | null)?.offsetHeight ?? 0;
         const minX = h.left + r + 8;
@@ -388,7 +390,7 @@ export function TrackReticle({ className = "" }: { className?: string }) {
   );
 
   return (
-    <div ref={root} data-reticle className={`pointer-events-none ${className}`} aria-hidden="true">
+    <div ref={root} className={`pointer-events-none ${className}`} aria-hidden="true">
       <div className="trk-drift relative">
         <svg viewBox="-120 -90 300 180" className="h-auto w-full overflow-visible" fill="none">
           {/* Lock glow behind the target */}
@@ -437,16 +439,19 @@ export function TrackReticle({ className = "" }: { className?: string }) {
           className="absolute inset-0 h-full w-full overflow-visible"
           fill="none"
         >
-          <g data-trk-brackets style={ORIGIN}>
-            <g className="trk-breathe" style={ORIGIN} stroke="#fff" strokeOpacity="0.9" strokeWidth="1.5">
-              <path d="M-54 -34 V-54 H-34" />
-              <path d="M34 -54 H54 V-34" />
-              <path d="M54 34 V54 H34" />
-              <path d="M-34 54 H-54 V34" />
+          {/* data-reticle: the moving graphics only, so tests can measure where the reticle really is. */}
+          <g data-reticle>
+            <g data-trk-brackets style={ORIGIN}>
+              <g className="trk-breathe" style={ORIGIN} stroke="#fff" strokeOpacity="0.9" strokeWidth="1.5">
+                <path d="M-54 -34 V-54 H-34" />
+                <path d="M34 -54 H54 V-34" />
+                <path d="M54 34 V54 H34" />
+                <path d="M-34 54 H-54 V34" />
+              </g>
             </g>
-          </g>
-          <g stroke="#fff" strokeOpacity="0.4">
-            <path d="M0 -70 V-60 M0 60 V70 M-70 0 H-60 M60 0 H70" />
+            <g stroke="#fff" strokeOpacity="0.4">
+              <path d="M0 -70 V-60 M0 60 V70 M-70 0 H-60 M60 0 H70" />
+            </g>
           </g>
         </svg>
 

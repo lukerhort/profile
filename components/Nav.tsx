@@ -70,6 +70,26 @@ export default function Nav() {
       if (e.key === "Escape") {
         restoreFocus.current = true;
         setOpen(false);
+        return;
+      }
+      // Tab wraps inside the header, so focus never leaves the open menu.
+      if (e.key !== "Tab" || !headerEl) return;
+      const stops = Array.from(headerEl.querySelectorAll<HTMLElement>("a[href], button")).filter(
+        (el) => el.getClientRects().length > 0,
+      );
+      if (!stops.length) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const active = document.activeElement;
+      if (!headerEl.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
       }
     };
     // Past the breakpoint the menu does not exist; close it.

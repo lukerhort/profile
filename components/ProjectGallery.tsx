@@ -115,7 +115,7 @@ export default function ProjectGallery({
               aria-pressed={i === active}
               aria-label={`Show image ${i + 1} of ${images.length}: ${img.caption}`}
               className={`relative block aspect-[4/3] w-full overflow-hidden border bg-ink-2 transition-[border-color,opacity] duration-300 ${
-                i === active ? "border-accent opacity-100" : "border-line opacity-55 hover:opacity-100"
+                i === active ? "border-accent opacity-100" : "border-line opacity-55 hover:opacity-100 focus-visible:opacity-100"
               }`}
             >
               <Image src={img.src} alt="" fill sizes="(min-width: 1024px) 12vw, 25vw" className={fitClass(img)} />
