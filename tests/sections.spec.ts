@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, scrollThrough, waitForReady } from "./fixtures";
+import { test, expect, scrollThrough, waitForReady, waitForHeroIntro } from "./fixtures";
 import { site, skills, projects, experience } from "../lib/content";
 
 const NUMBERED = ["about", "experience", "projects", "education", "contact"];
@@ -59,8 +59,17 @@ test.describe("contact", () => {
       .toBe("matrix(1, 0, 0, 1, 0, 0)");
     await expect(row.locator(".contact-tx")).toHaveText(/TX ready/i);
     // Even with the arrow nudged, it stays inside the row's rule.
-    await page.waitForTimeout(700);
-    const [a, r] = await Promise.all([row.locator(".contact-arrow").boundingBox(), row.boundingBox()]);
+    const arrow = row.locator(".contact-arrow");
+    let prev = -1;
+    await expect
+      .poll(async () => {
+        const x = (await arrow.boundingBox())!.x;
+        const settled = x === prev;
+        prev = x;
+        return settled;
+      }, { message: "arrow nudge has settled" })
+      .toBe(true);
+    const [a, r] = await Promise.all([arrow.boundingBox(), row.boundingBox()]);
     expect(a!.x + a!.width).toBeLessThanOrEqual(r!.x + r!.width);
   });
 });
@@ -147,7 +156,7 @@ test.describe("mobile menu", () => {
     test.skip(info.project.name !== "mobile", "mobile only");
     await page.goto("/");
     await waitForReady(page);
-    await page.waitForTimeout(1600); // hero intro
+    await waitForHeroIntro(page);
     await page.getByRole("button", { name: "Open menu" }).click();
     const menu = page.locator("#mobile-menu");
     await expect(menu).toHaveCSS("opacity", "1");
@@ -221,7 +230,7 @@ test.describe("keyboard", () => {
   test("Tab reaches every hero button with a visible focus outline", async ({ page }) => {
     await page.goto("/");
     await waitForReady(page);
-    await page.waitForTimeout(1600);
+    await waitForHeroIntro(page);
     const { count, seen } = await tabThrough(page, "#top a.btn-line");
     expect(count).toBeGreaterThanOrEqual(2);
     expect(seen.size, "hero buttons reached by Tab").toBe(count);
@@ -229,14 +238,10 @@ test.describe("keyboard", () => {
     expect(noOutline, "focused without a visible outline").toEqual([]);
   });
 
-  // KNOWN FAILURE (not in this agent's files): Motion.tsx hides every [data-reveal] with
-  // GSAP autoAlpha (visibility:hidden) until it scrolls into view, and Tab does not scroll,
-  // so below-the-fold controls (gallery thumbnails, contact rows) are unreachable by keyboard
-  // until revealed by mouse/wheel. Remove test.fail() once Motion reveals on focus.
   test("Tab reaches project gallery thumbnails with a visible focus outline", async ({ page }) => {
     await page.goto("/");
     await waitForReady(page);
-    await page.waitForTimeout(1600);
+    await waitForHeroIntro(page);
     const { count, seen } = await tabThrough(page, '#projects ul[aria-label$="images"] button');
     expect(count).toBeGreaterThanOrEqual(3);
     expect(seen.size, "gallery thumbnails reached by Tab").toBe(count);

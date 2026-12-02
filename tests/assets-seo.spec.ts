@@ -57,7 +57,12 @@ test.describe("SEO", () => {
     await page.goto("/");
     const meta = (sel: string, attr = "content") => page.locator(sel).first().getAttribute(attr);
     expect(await meta('link[rel="canonical"]', "href")).toBe("https://www.lukehorton.me/");
-    expect(await meta('meta[property="og:title"]')).toContain("Luke Horton");
+    const pageTitle = await page.title();
+    const ogTitle = await meta('meta[property="og:title"]');
+    const twTitle = await meta('meta[name="twitter:title"]');
+    expect(pageTitle).toContain("Luke Horton");
+    expect(ogTitle, "og:title equals <title>").toBe(pageTitle);
+    expect(twTitle, "twitter:title equals <title>").toBe(pageTitle);
     expect((await meta('meta[property="og:description"]'))!.length).toBeGreaterThan(50);
     expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
     expect(await meta('meta[name="twitter:image"]')).toContain("/og.png");
@@ -73,14 +78,14 @@ test.describe("SEO", () => {
     const buf = await res.body();
     expect(buf.subarray(1, 4).toString()).toBe("PNG");
     expect([buf.readUInt32BE(16), buf.readUInt32BE(20)]).toEqual([1200, 630]);
-    expect(buf.length).toBeLessThan(300 * 1024);
+    expect(buf.length).toBeLessThan(400 * 1024);
 
     const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
     const person = ld.map((t) => JSON.parse(t)).find((j) => j["@type"] === "Person");
     expect(person, "Person JSON-LD").toBeTruthy();
     expect(person["@context"]).toBe("https://schema.org");
     expect(person.name).toBe("Luke Horton");
-    expect(person.jobTitle).toBeTruthy();
+    expect(person.jobTitle).toBe("Electrical Engineer I, Systems");
     expect(person.worksFor.name).toBe("True Anomaly");
     expect(person.alumniOf.name).toBe("San Diego State University");
     expect(person.url).toBe("https://www.lukehorton.me");

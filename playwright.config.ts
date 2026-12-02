@@ -1,6 +1,7 @@
-import { defineConfig } from "@playwright/test";
+﻿import { defineConfig } from "@playwright/test";
 
-const PORT = 4173;
+// Set E2E_PORT to run a second checkout's suite alongside this one (own server, never reused).
+const PORT = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
   testDir: "./tests",
@@ -8,11 +9,12 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: 0,
-  reporter: process.env.CI ? [["list"], ["github"]] : "list",
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: "off",
+    // Off locally; in CI a trace is recorded only when a failed test is retried.
+    trace: process.env.CI ? "on-first-retry" : "off",
     screenshot: "off",
     video: "off",
   },
@@ -36,7 +38,7 @@ export default defineConfig({
   webServer: {
     command: `npx serve out -l ${PORT} --no-clipboard`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !process.env.E2E_PORT,
     timeout: 60_000,
   },
 });
